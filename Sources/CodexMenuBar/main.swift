@@ -1582,10 +1582,11 @@ final class CaffeinateController: @unchecked Sendable {
     let label = "codex.caffeinate"
 
     func isOn() -> Bool {
-        let launchctl = runCommand("/bin/launchctl", ["list", label], timeout: 3)
-        if launchctl.exitCode == 0 { return true }
-        let pgrep = runCommand("/usr/bin/pgrep", ["-x", "caffeinate"], timeout: 3)
-        return pgrep.exitCode == 0 && !pgrep.stdout.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        // Only report the launchd job owned by this app. A machine may have
+        // unrelated caffeinate processes, and treating any of them as ours
+        // would make the dashboard show the wrong state and kill them when
+        // the user turns this control off.
+        runCommand("/bin/launchctl", ["list", label], timeout: 3).exitCode == 0
     }
 
     func turnOn() {
@@ -1594,7 +1595,6 @@ final class CaffeinateController: @unchecked Sendable {
 
     func turnOff() {
         _ = runCommand("/bin/launchctl", ["remove", label], timeout: 5)
-        _ = runCommand("/usr/bin/pkill", ["-x", "caffeinate"], timeout: 5)
     }
 }
 
